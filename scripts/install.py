@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 import convars
 import durable
 import gameinfo
+import imports
 import steam
 from build_programs import ZIG_VERSION, build
 from toolkit import (GAMEINFO, GAMEINFO_CHANGES, PROJECT_DIRS, ROOT, SAMPLE, authored,
@@ -228,6 +229,26 @@ def align_modules(sources: dict[str, Path], destination: Path) -> None:
               f"Modlock Tools could not adapt {PurePosixPath(name).name} because {error}.", flush=True)
 
 
+def check_imports(sources: dict[str, Path]) -> None:
+    """Name each tool that will not start because a module it loads lacks an import.
+
+    The installer still finishes: the other tools run, and the report says which
+    pairing of depots broke, which an older pinned manifest fixes.
+    """
+    modules = {name: source.read_bytes() for name, source in sources.items()
+               if name.endswith((".dll", ".exe")) and PurePosixPath(name).is_relative_to(imports.BINARIES)}
+    found: dict[str, list[imports.Missing]] = {}
+    for missing in imports.missing(modules):
+        found.setdefault(missing.module, []).append(missing)
+    for module, rows in found.items():
+        first = rows[0]
+        more = f" and {len(rows) - 1} more" if len(rows) > 1 else ""
+        print(f"{convars.feature(module)} will not work: {PurePosixPath(module).name} needs "
+              f"{first.symbol}{more} from {PurePosixPath(first.provider).name}, which this build "
+              f"does not export. A game update changed it; see Pinned Dota depots in REPRODUCING.md.",
+              flush=True)
+
+
 def install(destination: Path) -> None:
     """Bring the toolkit in destination up to the profile's Valve depots.
 
@@ -287,6 +308,7 @@ def install(destination: Path) -> None:
         durable.write(target, single_file(source.read_bytes(),
                                           [archive.read_bytes() for archive in shaders[name]]))
     align_modules(sources, destination)
+    check_imports(sources)
 
     build(str(zig(cache)), cache)
     for name, content in authored(ROOT, cache).items():

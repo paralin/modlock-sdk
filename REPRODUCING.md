@@ -91,11 +91,14 @@ depots to the manifests of Dota build 6976 (2026-11-17), a build before
 that change. Its `pinned` note gives the reason.
 
 Move the pins forward once Deadlock's `tier0.dll` exports the `bool` form, or
-once the installer rewrites that import. Before moving them, overlay the new
-Dota depots and Deadlock's `game/bin/win64` as the profile does, and check
-that every import by name from another module in the layout is among that
-module's exports. Against Deadlock build 6911, the pinned layout's 115 modules
-have no missing import.
+once the installer rewrites that import. The installer checks every pairing on
+each run: [`scripts/imports.py`](scripts/imports.py) reads each module in
+`game/bin/win64` and its `tools` directory, and the installer names each tool
+whose module imports a name its provider in `game/bin/win64` does not export.
+Against Deadlock build 6911, the pinned layout's 128 modules have no missing
+import, and the same layout with a `tier0.dll` that lacks the `JobStatus_t`
+form reports 11. Before moving the pins, install with the new manifests and
+read that report.
 
 ## The content project
 
