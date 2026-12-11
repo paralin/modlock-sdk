@@ -268,5 +268,17 @@ binaries we could not locate, changed configuration, and community additions.
 The current Valve tools replace the older binaries, and this repository's
 launcher, `gameinfo.gi` and entity definitions replace the community files. No file from the archive is used.
 
+The later CSDK 13 makes three changes that this toolkit leaves out. It shows
+vdata files in the asset browser, but without Deadlock's game code no schema
+describes them, so an editor would open them without their fields. It adds
+the `sh2_r`, `sh2_g` and `sh2_b` lightmap channels, but the game's own
+`BakedLighting` block bakes only `directional_irradiance_sh2_dc` and
+`directional_irradiance_sh2_lum`, so its shaders may never read the color
+channels. And it loads Deadlock's game code into the editors through a
+modtools stub, which signs the game's client in to Steam as the player and
+breaks when the game updates; `HasModAppSystems 0` in
+[`metadata/citadel-tools-gameinfo.gi`](metadata/citadel-tools-gameinfo.gi)
+keeps that code out.
+
 The matching scripts, the hash inventory and the per-file recipes are in the
 `0.0.1` tag.
