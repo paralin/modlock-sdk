@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or update Modlock Tools from the current Valve depots."""
+"""Install or update Modlock Tools from Valve's depots."""
 
 from __future__ import annotations
 
@@ -61,31 +61,34 @@ def zig(cache: Path) -> Path:
 
 
 def depot_files(cache: Path, repair: bool) -> tuple[dict[str, Path], dict[str, str | None]]:
-    """Find the current source of every Valve file the toolkit takes.
+    """Find the source of every Valve file the toolkit takes.
 
     An installed game supplies its depots directly, and Steam's manifest gives
-    their exact file list. Every other depot is brought up to date by
-    DepotDownloader in the cache, which checks every file it already has when
-    repairing. Returns the source of each toolkit path and the manifest ID each
-    depot came from.
+    their exact file list. A depot the profile pins comes from an installed
+    game only at the pinned manifest. Every other depot is brought to its
+    current or pinned version by DepotDownloader in the cache, which checks
+    every file it already has when repairing. Returns the source of each
+    toolkit path and the manifest ID each depot came from.
     """
     installed = steam.installed_depots()
     sources, manifests, program = {}, {}, None
     for depot in depots():
-        if depot.depot in installed:
-            base, manifest = installed[depot.depot]
+        local = installed.get(depot.depot)
+        if local and depot.manifest in (None, local[1].stem.split("_")[1]):
+            base, manifest = local
             print(f"Depot {depot.depot}: installed in {base}", flush=True)
             paths = steam.manifest_files(manifest)
             manifests[depot.depot] = manifest.stem.split("_")[1]
         else:
-            print(f"Depot {depot.depot}: downloading", flush=True)
+            pin = f" pinned manifest {depot.manifest}" if depot.manifest else ""
+            print(f"Depot {depot.depot}: downloading{pin}", flush=True)
             base = cache / "depots" / depot.depot
             program = program or steam.depot_downloader(cache)
             steam.download(program, depot.app, depot.depot, depot.include, base,
-                           cache / "steam-account", validate=repair)
+                           cache / "steam-account", validate=repair, manifest=depot.manifest)
             paths = [path.relative_to(base).as_posix() for path in base.rglob("*")
                      if path.is_file() and ".DepotDownloader" not in path.relative_to(base).parts]
-            manifests[depot.depot] = steam.downloaded_manifest(base, depot.depot)
+            manifests[depot.depot] = depot.manifest or steam.downloaded_manifest(base, depot.depot)
 
         # A later depot's copy of a path replaces an earlier one's.
         for path in paths:
@@ -226,7 +229,7 @@ def align_modules(sources: dict[str, Path], destination: Path) -> None:
 
 
 def install(destination: Path) -> None:
-    """Bring the toolkit in destination up to the current Valve depots.
+    """Bring the toolkit in destination up to the profile's Valve depots.
 
     The state file lists the Valve files the last run placed, so a file Valve
     has since removed is removed here too. Authored files are rewritten; the

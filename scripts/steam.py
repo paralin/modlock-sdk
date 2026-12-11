@@ -158,8 +158,11 @@ def depot_downloader(cache: Path) -> Path:
 
 
 def download(program: Path, app: str, depot: str, include: tuple[str, ...],
-             folder: Path, account: Path, validate: bool = False) -> None:
-    """Bring a depot's included files in folder up to the current Windows version.
+             folder: Path, account: Path, validate: bool = False,
+             manifest: str | None = None) -> None:
+    """Bring a depot's included files in folder to the current Windows version.
+
+    With manifest, the files become that version of the depot instead.
 
     Steam denies anonymous sessions these depots. The first run shows a QR code
     for the Steam mobile app and saves a login token in DepotDownloader's own
@@ -177,6 +180,7 @@ def download(program: Path, app: str, depot: str, include: tuple[str, ...],
                         encoding="utf-8")
     command = [str(program), "-app", app, "-depot", depot, "-os", "windows", "-osarch", "64",
                "-filelist", str(filelist), "-dir", str(folder), "-remember-password",
+               *(["-manifest", manifest] if manifest else []),
                *(["-validate"] if validate else [])]
     # DepotDownloader neither flushes nor dates the files it writes, so the
     # ones with a time after its start are the ones it wrote.

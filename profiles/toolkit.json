@@ -1,4 +1,5 @@
 {
+  "pinned": "Dota's depots are pinned to Dota build 6976 of 2026-11-17, whose modules import CThreadedJob::Abort in the form Deadlock's tier0.dll exports, returning JobStatus_t. Dota build 6978 changed it to return bool, so its assetrename.dll and other tools fail to load on Deadlock's tier0. Move the pins forward once Deadlock's tier0.dll exports the bool form, or once the installer rewrites that import, and check that every placed module finds its imports.",
   "depots": [
     {
       "app": "730",
@@ -11,6 +12,7 @@
     {
       "app": "570",
       "depot": "373301",
+      "manifest": "5601365306534899232",
       "paths": {
         "game/bin/": "game/bin/",
         "game/core/": "game/core/",
@@ -20,6 +22,7 @@
     {
       "app": "570",
       "depot": "373303",
+      "manifest": "8190523112907812082",
       "paths": {
         "game/bin/": "game/bin/",
         "game/core/": "game/core/",
@@ -29,6 +32,7 @@
     {
       "app": "570",
       "depot": "381450",
+      "manifest": "1653719636654442761",
       "paths": {
         "game/bin/": "game/bin/",
         "game/bin/win64/vrad3.exe": "game/bin/win64/vrad3_base.exe",

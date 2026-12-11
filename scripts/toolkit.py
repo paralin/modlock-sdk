@@ -40,11 +40,15 @@ class Depot:
     them for a file needed under several names. A file goes where its longest
     matching prefix sends it, so one file can be renamed inside a directory the
     depot otherwise contributes as is.
+
+    manifest, when set, pins the depot to that manifest ID instead of its
+    current version; the profile's "pinned" note says why.
     """
 
     app: str
     depot: str
     paths: dict[str, str | list[str]]
+    manifest: str | None = None
 
     @property
     def include(self) -> tuple[str, ...]:
@@ -65,7 +69,8 @@ class Depot:
 def depots(root: Path = ROOT) -> list[Depot]:
     """Read the depots in overlay order: a later depot's file replaces an earlier one's."""
     profile = json.loads((root / "profiles/toolkit.json").read_text(encoding="utf-8"))
-    return [Depot(row["app"], row["depot"], row["paths"]) for row in profile["depots"]]
+    return [Depot(row["app"], row["depot"], row["paths"], row.get("manifest"))
+            for row in profile["depots"]]
 
 
 def contained_path(root: Path, relative: str) -> Path:

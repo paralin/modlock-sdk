@@ -8,7 +8,7 @@ toolkit's layout came from.
 
 The toolkit runs the Dota 2 Workshop Tools editors on Deadlock's engine, as a
 content project for Deadlock. Deadlock's tools ship without editors, and
-Dota's are the most recent Valve releases. It has these parts:
+Dota's are recent Valve releases. It has these parts:
 
 - Dota 2's tools from three Dota depots: `game/bin`, the editors' `game/core`,
   and `content/core`. Dota's lighting tool is renamed `vrad3_base.exe`, and
@@ -44,9 +44,11 @@ install and on every update:
    depot and its manifest ID in `steamapps/appmanifest_<app>.acf`, and keeps
    the manifest in `depotcache/`. The manifest lists every file in the depot,
    so the installer reads the current file list without logging in.
-2. Download every other depot with [DepotDownloader]. Each depot gets its own
-   folder in `.cache/depots/`, and DepotDownloader fetches only the files that
-   changed since the last run. Valve requires a Steam login for these depots.
+2. Download every other depot with [DepotDownloader], at the manifest the
+   profile pins if it pins one; see [Pinned Dota depots](#pinned-dota-depots).
+   An installed depot at another manifest is downloaded too. Each depot gets
+   its own folder in `.cache/depots/`, and DepotDownloader fetches only the
+   files that changed since the last run. Valve requires a Steam login for these depots.
    The first download shows a QR code for the Steam mobile app; later runs
    reuse the saved login.
 3. Place the selected files. Depots are applied in profile order, so a later
@@ -76,6 +78,24 @@ When Valve ships a new version, run the installer again (or `Update.cmd` in
 the toolkit) to apply the difference.
 
 [DepotDownloader]: https://github.com/SteamRE/DepotDownloader
+
+## Pinned Dota depots
+
+Dota's modules and Deadlock's `tier0.dll` must agree on every function one
+imports from the other, and Dota updates on its own schedule. Dota build 6978
+(2026-11-18) changed `CThreadedJob::Abort` to return `bool`, while Deadlock's
+`tier0.dll` still exports the version returning `JobStatus_t`. Windows then
+refuses to load `assetrename.dll` and the other tools that import it, and
+names the missing entry point. The profile therefore pins Dota's three
+depots to the manifests of Dota build 6976 (2026-11-17), a build before
+that change. Its `pinned` note gives the reason.
+
+Move the pins forward once Deadlock's `tier0.dll` exports the `bool` form, or
+once the installer rewrites that import. Before moving them, overlay the new
+Dota depots and Deadlock's `game/bin/win64` as the profile does, and check
+that every import by name from another module in the layout is among that
+module's exports. Against Deadlock build 6911, the pinned layout's 115 modules
+have no missing import.
 
 ## The content project
 

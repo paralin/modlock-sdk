@@ -261,7 +261,7 @@ class InstallTest(unittest.TestCase):
             depot_contents = {"game/bin/tools.dll": b"tool", "game/bin/old/old.dll": b"old"}
             downloads = []
 
-            def download(program, app, depot, include, folder, account, validate):
+            def download(program, app, depot, include, folder, account, validate, manifest):
                 downloads.append((depot, validate))
                 for name, data in depot_contents.items():
                     (folder / name).parent.mkdir(parents=True, exist_ok=True)
@@ -329,6 +329,47 @@ class InstallTest(unittest.TestCase):
             state = json.loads((destination / ".cache/installed.json").read_text())
             self.assertEqual(state["depots"], {"2347771": "9", "1422451": "7"})
             self.assertTrue(state["complete"])
+
+    def test_pinned_depots_come_from_their_pinned_manifest(self) -> None:
+        """A pinned depot uses an installed copy only at its pin, and is downloaded at it otherwise.
+
+        The pin, not whichever manifest DepotDownloader saved last, is recorded
+        as the depot's manifest. An unpinned depot downloads its current version.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            game = root / "game"
+            (game / "game/bin").mkdir(parents=True)
+            (game / "game/bin/tier0.dll").write_bytes(b"installed")
+            installed = {"2": (game, root / "2_8.manifest"), "1": (game, root / "1_6.manifest")}
+            profile = [Depot("570", "1", {"game/bin/": "game/bin/"}, "5"),
+                       Depot("570", "2", {"game/bin/": "game/bin/"}, "8"),
+                       Depot("730", "3", {"game/bin/": "game/bin/"})]
+            downloads = []
+
+            def download(program, app, depot, include, folder, account, validate, manifest):
+                downloads.append((depot, manifest))
+                (folder / "game/bin").mkdir(parents=True, exist_ok=True)
+                (folder / f"game/bin/{depot}.dll").write_bytes(depot.encode())
+                (folder / ".DepotDownloader").mkdir(exist_ok=True)
+                (folder / f".DepotDownloader/{depot}_9.manifest").write_bytes(b"")
+
+            with mock.patch.object(steam, "installed_depots", return_value=installed), \
+                    mock.patch.object(steam, "manifest_files", return_value=["game/bin/tier0.dll"]), \
+                    mock.patch.object(install, "depots", return_value=profile), \
+                    mock.patch.object(steam, "depot_downloader", return_value=Path("dd")), \
+                    mock.patch.object(steam, "download", side_effect=download):
+                sources, manifests = install.depot_files(root / "cache", repair=False)
+
+            self.assertEqual(downloads, [("1", "5"), ("3", None)])
+            self.assertEqual(manifests, {"1": "5", "2": "8", "3": "9"})
+            self.assertEqual(sources["game/bin/tier0.dll"].read_bytes(), b"installed")
+            self.assertEqual(sources["game/bin/1.dll"].read_bytes(), b"1")
+
+    def test_profile_pins_load(self) -> None:
+        """The shipped profile's pins reach the depots that carry them."""
+        pinned = {depot.depot: depot.manifest for depot in install.depots() if depot.manifest}
+        self.assertEqual(set(pinned), {"373301", "373303", "381450"})
 
     def test_zig_recovers_from_a_crash(self) -> None:
         """A Zig folder a crash left zeroed or half unpacked is replaced; a complete one is kept."""

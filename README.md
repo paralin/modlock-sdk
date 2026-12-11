@@ -4,8 +4,8 @@
 and UI. It runs the Dota 2 Workshop Tools editors (Hammer, ModelDoc, Source
 Filmmaker, and the lighting tool) on Deadlock's own engine and resource
 compiler, as a content project that loads Deadlock's asset packages and
-shaders. Rerunning the installer updates the toolkit to the current Valve
-versions.
+shaders. Rerunning the installer updates the toolkit to the current Deadlock
+build and to the Dota tools version the toolkit pins.
 
 [Deadlock]: https://store.steampowered.com/app/1422450/Deadlock/
 
