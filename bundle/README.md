@@ -67,6 +67,17 @@ under the matching `game/citadel_addons/<addon>/`. To work on another addon,
 copy a `.cmd` file and change its `-addon` option. Deadlock's packages are in
 `game/citadel_assets/`; leave them unchanged and keep your work in your addon.
 
+Valve ships Deadlock's assets compiled, without their sources. The asset
+browser lists them, and maps and models can use them as they are, but an
+editor opens only a source file, so opening a stock map, model or material
+reports "No corresponding content file!". Start a new map or model in your
+addon instead. To start from a stock asset, decompile it with
+[Source 2 Viewer](https://valveresourceformat.github.io/) (Decompile & Export)
+into your addon's `content/citadel_addons/<addon>/` folder. Keep its relative
+path to replace the stock asset in your addon, or give it a new name to make
+your own. A decompiled stock map is for reference: it has lost its world
+geometry and authoring data, and does not recompile into a map Deadlock loads.
+
 To compile the sample cube by hand, run this in PowerShell in the toolkit
 directory:
 
